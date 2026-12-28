@@ -22,6 +22,14 @@ const ALLOWED_BASE = [
   "itsnitrox.tech",
   "web.nxsha.app",
   "nxsha.app",
+  // Metadata hosts fetched by AnitrailAPI's relay extractors. Only the JSON
+  // endpoints ride this proxy — media/segment hosts stay off it on purpose so
+  // video bytes never consume this service's bandwidth.
+  "screenscape.me",
+  "punkflix.net",
+  "proxy.yenime.net",
+  "proxy1.flikhub.net",
+  "q.vidgold.vip",
   "ydc1wes.me",
   "dpdns.org",
   "clarionwellbeing.cfd",
@@ -117,11 +125,14 @@ const DROP_REQ = new Set([
   "keep-alive", "proxy-connection", "proxy-authorization", "te",
   "trailers", "x-proxy-key", "forwarded", "upgrade", "authorization",
   "cookie", "set-cookie", "x-api-key", "x-auth-token",
+  // Vercel stamps these on every inbound request; forwarding them tells the
+  // upstream we are on Vercel and leaks the original caller's IP.
+  "x-real-ip", "x-vercel-id",
 ]);
 
 const DROP_RES = new Set([...DROP_REQ, "content-encoding"]);
 
-const DROP_PREFIXES = ["cf-", "x-amz-cf-", "x-amzn-", "x-forwarded-"];
+const DROP_PREFIXES = ["cf-", "x-amz-cf-", "x-amzn-", "x-forwarded-", "x-vercel-"];
 
 function isDropped(name, dropSet) {
   const lower = name.toLowerCase();
@@ -423,6 +434,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     const upHeaders = forwardHeaders(req.headers, DROP_REQ);
+    // Drop the client's own encoding token first: `upHeaders` is a plain object,
+    // so `Accept-Encoding` and `accept-encoding` are distinct keys and Node's
+    // Headers would merge them into "gzip, br, identity". Since `content-encoding`
+    // is stripped from the response below, any body the upstream still compresses
+    // would arrive corrupt. Asking for `identity` is the only safe option.
+    delete upHeaders["accept-encoding"];
+    delete upHeaders["Accept-Encoding"];
     upHeaders["Accept-Encoding"] = "identity";
 
     upstreamContext = createUpstreamRequestContext(req, res);
@@ -439,8 +457,13 @@ const server = http.createServer(async (req, res) => {
     const outHeaders = forwardHeaders(upstream.headers, DROP_RES);
 
     if (status >= 400) {
+      // Keep the upstream's own status. Collapsing every failure to 502 hides
+      // the difference between "title not found" (404) and "we are blocked"
+      // (403) and "slow down" (429), which is exactly what a caller needs to
+      // decide whether to retry. The body is still replaced so an upstream HTML
+      // error page is not mistaken for a successful JSON answer.
       await cancelBody(upstream);
-      sendJson(res, 502, JSON.stringify({ error: "upstream " + status }));
+      sendJson(res, status, JSON.stringify({ error: "upstream " + status }));
       upstreamContext.dispose();
       return;
     }

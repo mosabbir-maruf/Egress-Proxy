@@ -30,6 +30,10 @@ const ALLOWED_BASE = [
   "proxy.yenime.net",
   "proxy1.flikhub.net",
   "q.vidgold.vip",
+  // Alternate nxsha host. `web.nxsha.app` returns 403 to Vercel's egress IP
+  // while answering 200 to residential IPs, so nxsha needs a host that does
+  // not apply the same datacenter block.
+  "nxsha.space",
   "ydc1wes.me",
   "dpdns.org",
   "clarionwellbeing.cfd",

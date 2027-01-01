@@ -32,9 +32,23 @@ const ALLOWED_BASE = [
   "q.vidgold.vip",
   // v6 (play4u) metadata. `/api/watch.php` answers 403 to Cloudflare's
   // datacenter IP while answering 200 to residential IPs, so the single JSON
-  // lookup rides this proxy. play4u's segment CDN stays off the list on
-  // purpose — video bytes must not consume this service's bandwidth.
+  // lookup rides this proxy.
   "play4u.org",
+  // play4u's segment CDN — the same datacenter block applies to it. Listed to
+  // measure whether Vercel's egress IP can carry playback at all. Serving video
+  // through this proxy bills its bandwidth, so keeping these on the allowlist
+  // is a capability, not a recommendation: only opt in deliberately.
+  "chronovexx.vip",
+  "valerianna.top",
+  "nyxelstrom.date",
+  "kaelithor.top",
+  "elysianora.top",
+  "kinetixora.trade",
+  "zephyrine.top",
+  "vesperlyn.vip",
+  "neopulse.vip",
+  "gothamnet.vip",
+  "uprising.best",
   // Alternate nxsha host. `web.nxsha.app` returns 403 to Vercel's egress IP
   // while answering 200 to residential IPs, so nxsha needs a host that does
   // not apply the same datacenter block.

@@ -30,6 +30,11 @@ const ALLOWED_BASE = [
   "proxy.yenime.net",
   "proxy1.flikhub.net",
   "q.vidgold.vip",
+  // v6 (play4u) metadata. `/api/watch.php` answers 403 to Cloudflare's
+  // datacenter IP while answering 200 to residential IPs, so the single JSON
+  // lookup rides this proxy. play4u's segment CDN stays off the list on
+  // purpose — video bytes must not consume this service's bandwidth.
+  "play4u.org",
   // Alternate nxsha host. `web.nxsha.app` returns 403 to Vercel's egress IP
   // while answering 200 to residential IPs, so nxsha needs a host that does
   // not apply the same datacenter block.
